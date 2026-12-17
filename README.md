@@ -1,6 +1,6 @@
-# {{TOOL_NAME}}
+# Core Price Gap Map
 
-{{ONE_LINE_DESCRIPTION}}
+How grid bottlenecks keep power prices apart in Europe's Core region.
 
 An [Ember Labs](https://ember-labs.org/) prototype. Ember Labs tools are experimental and are not Ember's main data products.
 
@@ -8,9 +8,9 @@ An [Ember Labs](https://ember-labs.org/) prototype. Ember Labs tools are experim
 
 | Role | Person |
 | :-- | :-- |
-| Owner | {{OWNER_NAME}} ({{OWNER_EMAIL}}) |
-| Backup | {{BACKUP_NAME}} ({{BACKUP_EMAIL}}) |
-| Team | {{TEAM}} |
+| Owner | Tom Rigter ({{OWNER_EMAIL}}) |
+| Backup | Gianluca Geneletti ({{BACKUP_EMAIL}}) |
+| Team | Europe Team |
 
 ## What's in this repo
 
@@ -24,7 +24,7 @@ An [Ember Labs](https://ember-labs.org/) prototype. Ember Labs tools are experim
 
 ## Updating the data
 
-{{HOW_TO_UPDATE_DATA}}
+Quarterly. See *Updating the data* in `METHODOLOGY.md` and the steps in `scripts/README.md`.
 
 ## Publishing with GitHub Pages
 

@@ -21,3 +21,6 @@ dist/
 # Large raw files: keep originals outside the repo and commit only the pre-built files the tool needs
 data/raw/
 *.zip
+
+# Not published until the data team clears the price and JAO data (see data/README.md)
+data/data.json
