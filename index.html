@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{TOOL_NAME}} | Ember Labs</title>
+<!-- Analytics: replace with the Umami snippet for this tool, which the Product Manager provides. -->
+<!-- <script defer src="{{UMAMI_SCRIPT_URL}}" data-website-id="{{UMAMI_WEBSITE_ID}}"></script> -->
+<style>
+  /* Apply the Ember Labs branding skill to style this page. */
+  html, body { margin: 0; }
+  body { font-family: system-ui, sans-serif; line-height: 1.5; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  img, svg, canvas { max-width: 100%; height: auto; }
+  .scroll { overflow-x: auto; }
+  .credits { font-size: 0.85em; opacity: 0.8; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>{{TOOL_NAME}}</h1>
+    <p>{{ONE_LINE_DESCRIPTION}}</p>
+  </header>
+
+  <section id="tool" aria-label="{{TOOL_NAME}}">
+    <!-- Build the tool here. Read data from files in data/, e.g. fetch('data/example.csv'). -->
+  </section>
+
+  <!-- Credits block: a few lines under the tool, not a page footer (the Ember Labs page has its own footer).
+       Copy the text from CREDITS.md. Replace {{SOURCES_CREDITS}} with the source credits and {{AI_USE}} with what AI
+       and people each did, e.g. "Front-end designed with AI. Data and methodology curated and verified by humans." -->
+  <section class="credits" aria-label="Sources and credits">
+    <p><strong>Sources:</strong> {{SOURCES_CREDITS}} <a href="{{METHODOLOGY_URL}}" target="_blank" rel="noopener">Methodology</a></p>
+    <p><strong>Disclosure of AI use:</strong> {{AI_USE}} As per Ember's AI use policy, responsibility for the quality and accuracy of the output lies with the author.</p>
+  </section>
+</main>
+</body>
+</html>
