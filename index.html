@@ -97,6 +97,7 @@ header p{max-width:68ch;margin:12px 0 0}
 .sub{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .sub h3{margin:0;font-size:17px}
 .more:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.minf{margin-top:8px}.minf button{font-size:13px;min-height:36px;padding:6px 12px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chips button{background:transparent;border:1px solid var(--mute);padding:6px 12px;min-height:36px;font-size:13px;font-weight:600;cursor:pointer}
 .chips button span{color:var(--mute);font-size:12px;margin-left:2px}
@@ -136,7 +137,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(v,d=1)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);
 const nf=v=>v>0&&v<0.5?'<1':Math.round(v).toLocaleString('en-GB');
-let R,D,region='core',sel='HU',sortBy='e',showAll=false,year='2026',qtr='',ftype='all';
+let R,D,region='core',sel='HU',sortBy='e',showAll=false,year='2026',qtr='',ftype='all',big=false;
 let LON0,LON1,LAT0,LAT1,W=1000,H;
 const ASPECT=0.8;H=Math.round(W*ASPECT);
 function setProj(e){[LON0,LON1,LAT0,LAT1]=e;const K=Math.cos(e[4]*Math.PI/180),lonS=LON1-LON0,latS=LAT1-LAT0,nat=latS/(lonS*K);
@@ -216,8 +217,8 @@ function drawPanel(){
   const p=per(),P=$('panel');
   if(!has(sel,p)){P.innerHTML=`<h2>${esc(D.names[sel])}</h2><p class="note">Nordic flow-based market coupling started at the end of October 2024, so there is no data for this period. Pick 2024 Q4 or later.</p>`;$('elems').innerHTML='';return}
   const price=D.prices[sel][p],g=gap(sel),AV=avgName(sel);
-  const all=itemsFor(sel);if(ftype!=='all'&&!all.some(x=>x.t===ftype))ftype='all';
-  const ls=all.filter(x=>ftype==='all'||x.t===ftype).sort((a,b)=>sortBy==='e'?Math.abs(b.eff)-Math.abs(a.eff):b.h-a.h);
+  const all=itemsFor(sel),pool=big?all.filter(x=>Math.abs(x.eff)>=0.5):all;if(ftype!=='all'&&!pool.some(x=>x.t===ftype))ftype='all';
+  const ls=pool.filter(x=>ftype==='all'||x.t===ftype).sort((a,b)=>sortBy==='e'?Math.abs(b.eff)-Math.abs(a.eff):b.h-a.h);
   const mx=Math.max(0.01,...ls.map(l=>sortBy==='e'?Math.abs(l.eff):l.h));
   const tot=all.reduce((s,x)=>s+x.eff,0),up=all.filter(x=>x.eff>0).reduce((s,x)=>s+x.eff,0),dn=tot-up,res=g-tot;
   const qall=D.periods.filter(x=>x.includes('Q')&&has(sel,x)),gm=Math.max(...qall.map(x=>Math.abs(gap(sel,x))),1);
@@ -236,12 +237,14 @@ function drawPanel(){
   const E=$('elems');E.innerHTML=`<div class="hd">  <div class="sub"><h3>Price effects of grid elements on ${esc(D.names[sel])}</h3>
     <div class="seg" role="group" aria-label="Sort by"><button id="sE" aria-pressed="${sortBy==='e'}">Price effect</button><button id="sH" aria-pressed="${sortBy==='h'}">Hours full</button></div></div>
   <p class="expl">The price effects of all grid elements add up to <b style="color:${tot>=0?'var(--hi)':'var(--lo)'}">${fmt(tot)}</b> of the <b>${fmt(g)}</b> €/MWh gap: <span class="up">${fmt(up)}</span> from elements that raise the price, <span class="dn">${fmt(dn)}</span> from elements that lower it.${Math.abs(res)>2?` <span class="warn">${fmt(res)} €/MWh is the difference between the gap and the sum of the price effects.</span>`:''}</p>
-  <div class="chips" role="group" aria-label="Filter by type">${TYPES.map(([k,l])=>{if(region==='nordic'&&k==='xb')l='Cross-zone lines';const n=k==='all'?all.length:all.filter(x=>x.t===k).length;return n||k==='all'?`<button data-t="${k}" aria-pressed="${k===ftype}">${l} <span>${n}</span></button>`:''}).join('')}</div>
+  <div class="chips" role="group" aria-label="Filter by type">${TYPES.map(([k,l])=>{if(region==='nordic'&&k==='xb')l='Cross-zone lines';const n=k==='all'?pool.length:pool.filter(x=>x.t===k).length;return n||k==='all'?`<button data-t="${k}" aria-pressed="${k===ftype}">${l} <span>${n}</span></button>`:''}).join('')}</div>
+  <div class="seg minf" role="group" aria-label="Minimum price effect"><button id="fAll" aria-pressed="${!big}">All effects</button><button id="fBig" aria-pressed="${big}">±€0.50/MWh or more</button></div>
   </div>
   ${ls.length?`<ol class="lines">${ls.map(l=>{const v=sortBy==='e'?Math.abs(l.eff):l.h,col=l.eff>=0?'var(--hi)':'var(--lo)';return`<li><span class="n">${esc(l.n)}</span><span class="val" style="color:${col}">${fmt(l.eff,2)} <small>€/MWh</small></span>
     <span class="bar"><i style="width:${(v/mx*100).toFixed(1)}%;background:${sortBy==='e'?col:'var(--acc)'}"></i></span>
     <span class="m">${esc(l.kind)}${l.loc?' ('+esc(l.loc)+')':''}${l.c!==sel?' in '+esc((D.cnames||{})[l.c]||D.names[l.c]||l.c):''} · ${nf(l.h)} hours full${l.label?` <span class="pill${l.label==='Dynamic'?' dyn':''}">${esc(l.label)} rating</span>`:''}</span></li>`}).join('')}</ol>`:'<p class="note">No elements of this type affected this price in this period.</p>'}
   <p class="note">Price effect: how much each element raised (+) or lowered (−) ${esc(D.names[sel])}'s average price relative to the ${avgName(sel)}, in €/MWh. ${sortBy==='h'?'Sorted by hours full: the time in the period the element limited cross-border trade. ':''}${year==='2026'&&(!qtr||qtr==='Q4')&&!(D.reg&&D.reg[sel]==='nordic')?C.elemNote:''}</p>`;
+  $('fAll').onclick=()=>{big=false;drawPanel()};$('fBig').onclick=()=>{big=true;drawPanel()};
   $('sE').onclick=()=>{sortBy='e';drawPanel()};$('sH').onclick=()=>{sortBy='h';drawPanel()};
   E.querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b){ftype=b.dataset.t;showAll=false;drawPanel()}};
 }
