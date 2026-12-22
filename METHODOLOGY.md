@@ -27,7 +27,7 @@ Every dataset must have a licence that allows Ember to use and republish it. Unt
 
    effect = −(shadow price ÷ alpha) × (PTDF of z on k − average PTDF of the 12 Core zones on k)
 
-   A positive effect means the element raised that country's price above the Core average. JAO publishes shadow prices scaled by an alpha factor, so they are divided by alpha. Where JAO publishes no alpha (before 27 March 2023), it is estimated per time unit from price gaps between zones. Effects are averaged over every time unit in each month (zero when the element is not binding), and a quarter is the simple average of its months, the same way as prices. Effects below €0.01/MWh are left out.
+   A positive effect means the element raised that country's price above the Core average. JAO publishes shadow prices scaled by an alpha factor, so they are divided by alpha. Where JAO publishes no alpha (before 27 March 2023), it is estimated per time unit from price gaps between zones. Effects are averaged over every time unit in each month (zero when the element is not binding), and a quarter is the simple average of its months, the same way as prices. Effects below €0.01/MWh are left out. The tool lists only elements with an effect of €0.50/MWh or more (up or down) on the selected country or zone; the total shown above the list includes all elements.
 5. **Tool data.** Prices, hours and price effects are combined into one file, with element names tidied for reading (for example, "L 400kV N0 2 CREYS-ST-VULBAS-OUEST" becomes "Creys – Saint-Vulbas 2"). Rating labels (fixed, seasonal or dynamic) are shown only for elements that could be matched to a location.
 
 The scripts for steps 3 to 5 are in `scripts/`.
