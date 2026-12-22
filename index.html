@@ -191,7 +191,6 @@ function drawPick(){
   $('quarters').innerHTML=qs.map(q=>`<button data-q="${q}" aria-pressed="${q===qtr}">${q||'Full year'}</button>`).join('');
 }
 function drawHead(){
-  $('head').textContent=`Which grid elements push ${C.rname} power prices apart?`;
   $('intro').textContent=C.intro||`Each ${C.rname} ${C.unit} is coloured by how far its average day-ahead power price sat above or below the ${C.avg} in the period you pick. Click a ${C.unit} to see the price effect of each grid element on it.`;
   $('lgT').textContent=C.legend||`Gap to the ${C.avg}, €/MWh:`;
   const p=per(),cs=Object.keys(D.prices).filter(c=>has(c,p)).sort((a,b)=>D.prices[b][p]-D.prices[a][p]);
