@@ -39,9 +39,9 @@ header p{max-width:68ch;margin:12px 0 0}
 .pick label{font-size:14px;color:var(--mute);margin-right:6px}
 </style>
 <header class="wrap">
-  <h1 id="head">How grid bottlenecks keep power prices apart in Europe's Core region</h1>
+  <h1 id="head">Which grid elements push Core power prices apart?</h1>
   
-  <p>Each Core country is coloured by how far its average day-ahead power price sat above or below the Core average in the period you pick. Click a country to see which grid elements drive its price gap.</p>
+  <p>Each Core country is coloured by how far its average day-ahead power price sat above or below the Core average in the period you pick. Click a country to see the price effect of each grid element on it.</p>
   <div class="pick">
     <div><label id="yl">Year</label><span class="seg" role="group" aria-labelledby="yl" id="years"></span></div>
     <div><label id="ql">Period</label><span class="seg" role="group" aria-labelledby="ql" id="quarters"></span></div>
@@ -125,7 +125,7 @@ ol.lines .val small{font-size:12px;color:var(--mute)}
 .credits p{margin:6px 0;max-width:90ch}
 </style>
 <section class="wrap credits" aria-label="Sources and credits">
-  <p><strong>Sources:</strong> ENTSO-E Transparency Platform, day-ahead prices (via Ember's price data). JAO Publication Tool, Core day-ahead flow-based market coupling results. Natural Earth, country boundaries (public domain). <a href="https://github.com/ember-labs-org/CorePriceGapMap_Labs/blob/main/METHODOLOGY.md" target="_blank" rel="noopener">Methodology</a></p>
+  <p><strong>Sources:</strong> <a href="https://ember-energy.org/data/european-wholesale-electricity-price-data/" target="_blank" rel="noopener">Ember, European Wholesale Electricity Price Data</a> (from ENTSO-E). JAO Publication Tool, Core day-ahead flow-based market coupling results. Natural Earth, country boundaries. <a href="https://github.com/ember-labs-org/CorePriceGapMap_Labs/blob/main/METHODOLOGY.md" target="_blank" rel="noopener">Methodology</a></p>
   <p><strong>Disclosure of AI use:</strong> Front-end and data-processing scripts built with AI. Data, method and results curated and verified by humans. As per Ember's AI use policy, responsibility for the quality and accuracy of the output lies with the author.</p>
 </section>
 
@@ -210,9 +210,9 @@ function drawPanel(){
   <div class="note" style="margin-top:4px">Above zero: more expensive than the Core average. Below zero: cheaper. The period you picked is coloured; click a bar to jump to that quarter.${D.last.slice(0,10)<'2026-12-31'?' Q4 2026 runs to '+fmtDate(D.last.slice(0,10))+'.':''}</div>
 `;
   drawTrend();
-  const E=$('elems');E.innerHTML=`<div class="hd">  <div class="sub"><h3>What drives ${esc(D.names[sel])}'s price gap</h3>
+  const E=$('elems');E.innerHTML=`<div class="hd">  <div class="sub"><h3>Price effects of grid elements on ${esc(D.names[sel])}</h3>
     <div class="seg" role="group" aria-label="Sort by"><button id="sE" aria-pressed="${sortBy==='e'}">Price effect</button><button id="sH" aria-pressed="${sortBy==='h'}">Hours full</button></div></div>
-  <p class="expl">Grid elements together explain <b style="color:${tot>=0?'var(--hi)':'var(--lo)'}">${fmt(tot)}</b> of the <b>${fmt(g)}</b> €/MWh gap: <span class="up">${fmt(up)}</span> from elements that raise the price, <span class="dn">${fmt(dn)}</span> from elements that lower it.${Math.abs(res)>2?` <span class="warn">${fmt(res)} €/MWh of the gap is not explained by the grid elements in JAO's data.</span>`:''}</p>
+  <p class="expl">The price effects of all grid elements add up to <b style="color:${tot>=0?'var(--hi)':'var(--lo)'}">${fmt(tot)}</b> of the <b>${fmt(g)}</b> €/MWh gap: <span class="up">${fmt(up)}</span> from elements that raise the price, <span class="dn">${fmt(dn)}</span> from elements that lower it.${Math.abs(res)>2?` <span class="warn">${fmt(res)} €/MWh is the difference between the gap and the sum of the price effects.</span>`:''}</p>
   <div class="chips" role="group" aria-label="Filter by type">${TYPES.map(([k,l])=>{const n=k==='all'?all.length:all.filter(x=>x.t===k).length;return n||k==='all'?`<button data-t="${k}" aria-pressed="${k===ftype}">${l} <span>${n}</span></button>`:''}).join('')}</div>
   </div>
   ${ls.length?`<ol class="lines">${ls.map(l=>{const v=sortBy==='e'?Math.abs(l.eff):l.h,col=l.eff>=0?'var(--hi)':'var(--lo)';return`<li><span class="n">${esc(l.n)}</span><span class="val" style="color:${col}">${fmt(l.eff,2)} <small>€/MWh</small></span>

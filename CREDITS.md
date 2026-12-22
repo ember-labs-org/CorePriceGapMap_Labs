@@ -6,9 +6,9 @@ Keep this file in step with `METHODOLOGY.md`, which has the full detail.
 
 ## Sources
 
-- ENTSO-E Transparency Platform, day-ahead prices (via Ember's price data). Licence: to be confirmed.
-- JAO Publication Tool, Core day-ahead flow-based market coupling results. Licence: to be confirmed.
-- Natural Earth, country boundaries. Public domain.
+- Ember, [European Wholesale Electricity Price Data](https://ember-energy.org/data/european-wholesale-electricity-price-data/) (from ENTSO-E).
+- JAO Publication Tool, Core day-ahead flow-based market coupling results.
+- Natural Earth, country boundaries.
 
 ## Disclosure of AI use
 
