@@ -23,7 +23,7 @@ button{font:inherit;color:inherit}
 .seg{display:inline-flex;flex-wrap:wrap;gap:6px}
 .seg button{background:transparent;border:1px solid var(--mute);padding:8px 14px;min-height:40px;font-size:14px;font-weight:600;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--acc);color:#192238;border-color:var(--acc)}
-.seg button:hover,.chips button:hover{background:var(--wash)}
+.seg button:not([aria-pressed=true]):hover,.chips button:not([aria-pressed=true]):hover{background:var(--wash)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -39,10 +39,11 @@ header p{max-width:68ch;margin:12px 0 0}
 .pick label{font-size:14px;color:var(--mute);margin-right:6px}
 </style>
 <header class="wrap">
-  <h1 id="head">Which grid elements push Core power prices apart?</h1>
+  <h1 id="head">Which grid elements push power prices apart?</h1>
   
-  <p>Each Core country is coloured by how far its average day-ahead power price sat above or below the Core average in the period you pick. Click a country to see the price effect of each grid element on it.</p>
+  <p id="intro"></p>
   <div class="pick">
+    <div><label id="rl">Region</label><span class="seg" role="group" aria-labelledby="rl" id="regions"><button data-r="core" aria-pressed="true">Core</button><button data-r="nordic" aria-pressed="false">Nordic</button></span></div>
     <div><label id="yl">Year</label><span class="seg" role="group" aria-labelledby="yl" id="years"></span></div>
     <div><label id="ql">Period</label><span class="seg" role="group" aria-labelledby="ql" id="quarters"></span></div>
   </div>
@@ -71,10 +72,10 @@ header p{max-width:68ch;margin:12px 0 0}
 <section class="wrap main">
   <div id="left">
     <div class="mapbox">
-      <svg id="map" role="img" aria-label="Map of Core countries coloured by price gap to the Core average"></svg>
+      <svg id="map" role="img" aria-label="Map coloured by price gap to the regional average"></svg>
       <div id="tip"></div>
     </div>
-    <div class="legend"><span>Gap to the Core average, €/MWh:</span><span id="lgLo">€30 cheaper</span><span class="sw" id="sw"></span><span id="lgHi">€30 more expensive than the Core average, €/MWh</span></div>
+    <div class="legend"><span id="lgT">Gap to the Core average, €/MWh:</span><span id="lgLo">€30 cheaper</span><span class="sw" id="sw"></span><span id="lgHi">€30 more expensive than the Core average, €/MWh</span></div>
     <div class="panel" id="panel" aria-live="polite"><h2 id="pName">Loading…</h2></div>
   </div>
 
@@ -125,7 +126,7 @@ ol.lines .val small{font-size:12px;color:var(--mute)}
 .credits p{margin:6px 0;max-width:90ch}
 </style>
 <section class="wrap credits" aria-label="Sources and credits">
-  <p><strong>Sources:</strong> <a href="https://ember-energy.org/data/european-wholesale-electricity-price-data/" target="_blank" rel="noopener">Ember, European Wholesale Electricity Price Data</a> (from ENTSO-E). JAO Publication Tool, Core day-ahead flow-based market coupling results. Natural Earth, country boundaries. <a href="https://github.com/ember-labs-org/CorePriceGapMap_Labs/blob/main/METHODOLOGY.md" target="_blank" rel="noopener">Methodology</a></p>
+  <p><strong>Sources:</strong> <a href="https://ember-energy.org/data/european-wholesale-electricity-price-data/" target="_blank" rel="noopener">Ember, European Wholesale Electricity Price Data</a> (from ENTSO-E). JAO Publication Tool, Core day-ahead flow-based market coupling results. Natural Earth, country boundaries. Nordic: JAO Publication Tool, Nordic day-ahead flow-based results; ENTSO-E Transparency Platform, bidding-zone day-ahead prices; Electricity Maps, bidding-zone outlines. <a href="https://github.com/ember-labs-org/CorePriceGapMap_Labs/blob/main/METHODOLOGY.md" target="_blank" rel="noopener">Methodology</a></p>
   <p><strong>Disclosure of AI use:</strong> Front-end and data-processing scripts built with AI. Data, method and results curated and verified by humans. As per Ember's AI use policy, responsibility for the quality and accuracy of the output lies with the author.</p>
 </section>
 
@@ -135,90 +136,113 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(v,d=1)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);
 const nf=v=>v>0&&v<0.5?'<1':Math.round(v).toLocaleString('en-GB');
-let D,sel='HU',sortBy='e',showAll=false,year='2026',qtr='',ftype='all';
-const LON0=-5,LON1=29.5,LAT0=41.5,LAT1=55.3,K=Math.cos(48*Math.PI/180);
-const W=1000,H=Math.round(W*(LAT1-LAT0)/((LON1-LON0)*K));
+let R,D,region='core',sel='HU',sortBy='e',showAll=false,year='2026',qtr='',ftype='all';
+let LON0,LON1,LAT0,LAT1,W=1000,H;
+const ASPECT=0.8;H=Math.round(W*ASPECT);
+function setProj(e){[LON0,LON1,LAT0,LAT1]=e;const K=Math.cos(e[4]*Math.PI/180),lonS=LON1-LON0,latS=LAT1-LAT0,nat=latS/(lonS*K);
+  if(nat>ASPECT){const w=latS/(ASPECT*K),c=(LON0+LON1)/2;LON0=c-w/2;LON1=c+w/2}else{const hh=ASPECT*lonS*K,c=(LAT0+LAT1)/2;LAT0=c-hh/2;LAT1=c+hh/2}}
 const px=(lon,lat)=>[(lon-LON0)*W/(LON1-LON0),(LAT1-lat)*H/(LAT1-LAT0)];
 const path=rings=>rings.map(r=>'M'+r.map(p=>px(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join('L')+'Z').join('');
-const centre={AT:[14.4,47.6],BE:[4.6,50.6],CZ:[15.4,49.8],DE:[10.3,51.0],FR:[2.3,46.7],HR:[17.4,45.45],HU:[19.4,47.1],NL:[5.6,52.3],PL:[19.3,52.1],RO:[24.9,45.9],SI:[14.6,46.2],SK:[19.4,48.85]};
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)};
 function mix(a,b,t){const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=h(a),B=h(b);return'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'}
 let SCALE=30;
-const BLUES=['#D3EADF','#A3D9A5','#13CE74','#109553','#0B6638'],ORANGES=['#FCA311','#EE7309','#E04B00','#BF3100','#891B05'],MID='#D8DBE6';
-const bin=g=>Math.min(4,Math.floor(Math.abs(g)/SCALE*5));
-function colour(g){if(Math.abs(g)<1)return MID;return(g>0?ORANGES:BLUES)[bin(g)]}
-function labInk(g){return Math.abs(g)<1||bin(g)<(g<0?3:2)?'#000000':'#FFFFFF'}
+const BLUES=['#A3D9A5','#13CE74','#109553','#0B6638'],ORANGES=['#EE7309','#E04B00','#BF3100','#891B05'];
+const bin=g=>Math.min(3,Math.floor(Math.abs(g)/SCALE*4));
+function colour(g){return(g>=0?ORANGES:BLUES)[bin(g)]}
+function labInk(g){return g<0&&bin(g)<2?'#000000':'#FFFFFF'}
 
+const CFG={core:{rname:'Core',avg:'Core average',unit:'country',units:'countries',ext:[-5,29.5,41.5,55.3,48],start:{'2022':'July–December 2022'},elemNote:'Grid element data for Q4 2026 runs to 16 November. ',sel:'HU',centres:{AT:[14.4,47.6],BE:[4.6,50.6],CZ:[15.4,49.8],DE:[10.3,51.0],FR:[2.3,46.7],HR:[17.4,45.45],HU:[19.4,47.1],NL:[5.6,52.3],PL:[19.3,52.1],RO:[24.9,45.9],SI:[14.6,46.2],SK:[19.4,48.85]}},
+  both:{rname:'Core and Nordic',avg:'regional average',unit:'country or zone',ext:[-5,32,41.5,71.3,52],start:{'2022':'July–December 2022'},elemNote:'Grid element data for Q4 2026 runs to 16 November. ',sel:'HU',outside:'Core or Nordic regions',
+    intro:'Each Core country and Nordic bidding zone is coloured by how far its average day-ahead power price sat above or below its own regional average (Core or Nordic) in the period you pick. Click one to see the price effect of each grid element on it.',legend:'Gap to its own regional average (Core or Nordic), €/MWh:'},
+  nordic:{rname:'Nordic',avg:'Nordic average',unit:'bidding zone',units:'bidding zones',ext:[4.4,31.6,54.4,71.3,58],start:{'2024':'November–December 2024'},elemNote:'',sel:'SE3'}};
+let C=CFG.core;
+function combined(){const N=R.nordic,reg={};Object.keys(R.prices).forEach(c=>reg[c]='core');Object.keys(N.prices).forEach(c=>reg[c]='nordic');
+  const cn=new Set(R.shapes.map(s=>s.name));
+  return {prices:{...R.prices,...N.prices},core:R.core,periods:R.periods,last:R.last,names:{...R.names,...N.names},cnames:{...R.names,...N.cnames},
+    lines:R.lines.concat(N.lines),shapes:R.shapes.filter(s=>!(['Sweden','Denmark'].includes(s.name)&&!s.c)).concat(N.shapes.filter(s=>s.c||!cn.has(s.name))),
+    centres:{...CFG.core.centres,...N.centres},reg,avgs:{core:R.core,nordic:N.core}}}
+function useRegion(r){region=r;C=CFG[r];D=r==='core'?R:r==='nordic'?R.nordic:(R.both||(R.both=combined()));if(!C.centres)C.centres=D.centres;setProj(C.ext);
+  const ys=[...new Set(D.periods.filter(p=>p.length===4))].sort();year=ys[ys.length-1];qtr='';ftype='all';showAll=false;if(!D.prices[sel])sel=C.sel;
+  document.querySelectorAll('#regions button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r))}
 const per=()=>qtr?year+' '+qtr:year;
 const perLabel=()=>{const y=year,q=qtr,last=D.last.slice(0,10);
   if(q)return q+' '+y+(y==='2026'&&q==='Q4'?' (to '+fmtDate(last)+')':'');
-  return y==='2022'?'July–December 2022':y==='2026'?'2026 (to '+fmtDate(last)+')':y};
+  return ((D.reg&&D.reg[sel]==='nordic')?CFG.nordic.start:C.start)[y]||(y==='2026'?'2026 (to '+fmtDate(last)+')':y)};
 function fmtDate(s){const [Y,M,Dd]=s.split('-');return +Dd+' '+['January','February','March','April','May','June','July','August','September','October','November','December'][+M-1]}
-const gap=(c,p=per())=>D.prices[c][p]-D.core[p];
-const qsOf=()=>qtr?[year+'Q'+qtr.slice(1)]:Object.keys(D.prices.AT).filter(p=>p.startsWith(year+' Q')).map(p=>p.replace(' ',''));
+const has=(c,p=per())=>!!(D.prices[c]&&D.prices[c][p]!=null);
+const avgFor=c=>D.avgs?D.avgs[D.reg[c]]:D.core;
+const avgName=c=>D.reg?(D.reg[c]==='core'?'Core average':'Nordic average'):C.avg;
+const gap=(c,p=per())=>has(c,p)?D.prices[c][p]-avgFor(c)[p]:NaN;
+const qsOf=()=>qtr?[year+'Q'+qtr.slice(1)]:Object.keys(D.prices[Object.keys(D.prices)[0]]).filter(p=>p.startsWith(year+' Q')).map(p=>p.replace(' ',''));
 function linesFor(c){const qs=qsOf();const out=[];
   for(const l of D.lines){const ef=l.e&&l.e[c];if(!ef)continue;let s=0,hh=0,lab=null;
     for(const q of qs){s+=ef[q]||0;const x=l.q[q];if(x){hh+=x[0];lab=x[2]||lab}}
     const eff=s/qs.length;if(Math.abs(eff)>=0.01)out.push({...l,eff,h:hh,label:lab})}
   return out}
 
-const TYPES=[['all','All'],['line','Internal lines'],['xb','Cross-border lines'],['pst','Phase shifters'],['tr','Transformers'],['ext','Trade limits'],['oth','Other']];
-const typeOf=k=>({'Internal line':'line','Cross-border line':'xb','Phase shifter':'pst','Transformer':'tr','Trade limit':'ext'})[k]||'oth';
+const TYPES=[['all','All'],['line','Internal lines'],['xb','Cross-border lines'],['ptc','Corridors'],['dc','DC links'],['pst','Phase shifters'],['tr','Transformers'],['ext','Trade limits'],['oth','Other']];
+const typeOf=k=>({'Internal line':'line','Cross-border line':'xb','Cross-zone corridor':'ptc','Cross-zone line':'xb','DC link':'dc','Phase shifter':'pst','Transformer':'tr','Trade limit':'ext'})[k]||'oth';
 function itemsFor(c){return linesFor(c).map(l=>({...l,t:typeOf(l.kind)}))}
 function drawPick(){
-  const ys=['2022','2023','2024','2025','2026'];
+  const ys=[...new Set(D.periods.filter(p=>p.length===4))].sort();
   $('years').innerHTML=ys.map(y=>`<button data-y="${y}" aria-pressed="${y===year}">${y}</button>`).join('');
-  const qs=['','Q1','Q2','Q3','Q4'].filter(q=>!q||D.prices.AT[year+' '+q]!=null);
+  const qs=['','Q1','Q2','Q3','Q4'].filter(q=>!q||D.prices[Object.keys(D.prices)[0]][year+' '+q]!=null);
   if(!qs.includes(qtr))qtr='';
   $('quarters').innerHTML=qs.map(q=>`<button data-q="${q}" aria-pressed="${q===qtr}">${q||'Full year'}</button>`).join('');
 }
 function drawHead(){
-  const p=per(),cs=Object.keys(D.prices).sort((a,b)=>D.prices[b][p]-D.prices[a][p]);
+  $('head').textContent=`Which grid elements push ${C.rname} power prices apart?`;
+  $('intro').textContent=C.intro||`Each ${C.rname} ${C.unit} is coloured by how far its average day-ahead power price sat above or below the ${C.avg} in the period you pick. Click a ${C.unit} to see the price effect of each grid element on it.`;
+  $('lgT').textContent=C.legend||`Gap to the ${C.avg}, €/MWh:`;
+  const p=per(),cs=Object.keys(D.prices).filter(c=>has(c,p)).sort((a,b)=>D.prices[b][p]-D.prices[a][p]);
   const hi=cs[0],lo=cs[cs.length-1],d=D.prices[hi][p]-D.prices[lo][p];
   SCALE=Math.max(10,Math.ceil(Math.max(...cs.map(c=>Math.abs(gap(c))))/10)*10);
   $('lgLo').textContent='Cheaper';$('lgHi').textContent='More expensive';
-  const used=new Set(cs.map(c=>colour(gap(c))));$('sw').innerHTML=[...BLUES].reverse().concat([MID],ORANGES).filter(c=>used.has(c)).map(c=>`<i style="background:${c}"></i>`).join('');
+  const used=new Set(cs.map(c=>colour(gap(c))));$('sw').innerHTML=[...BLUES].reverse().concat(ORANGES).filter(c=>used.has(c)).map(c=>`<i style="background:${c}"></i>`).join('');
   
 }
 function drawMap(){
   const svg=$('map');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   let s='';
   for(const sh of D.shapes){
-    if(sh.c&&D.prices[sh.c]){const g=gap(sh.c);s+=`<path class="c${sh.c===sel?' sel':''}" data-c="${sh.c}" data-n="${esc(sh.name)}" d="${path(sh.rings)}" fill="${colour(g)}" tabindex="0" role="button" aria-label="${esc(D.names[sh.c])}, ${fmt(g)} euros per MWh"></path>`}
+    if(sh.c&&D.prices[sh.c]&&!has(sh.c))s+=`<path class="c nd" data-c="${sh.c}" data-n="${esc(sh.name)}" d="${path(sh.rings)}" fill="#626E88"></path>`;
+    else if(sh.c&&D.prices[sh.c]){const g=gap(sh.c);s+=`<path class="c${sh.c===sel?' sel':''}" data-c="${sh.c}" data-n="${esc(sh.name)}" d="${path(sh.rings)}" fill="${colour(g)}" tabindex="0" role="button" aria-label="${esc(D.names[sh.c])}, ${fmt(g)} euros per MWh"></path>`}
     else s+=`<path class="o" data-n="${esc(({'Bosnia and Herz.':'Bosnia and Herzegovina','Macedonia':'North Macedonia'})[sh.name]||sh.name)}" d="${path(sh.rings)}"></path>`;
   }
-  for(const c in centre){const p=px(...centre[c]),g=gap(c);
+  for(const c in C.centres){if(!has(c))continue;const p=px(...C.centres[c]),g=gap(c);
     s+=`<text class="lab" fill="${labInk(g)}" x="${p[0].toFixed(0)}" y="${p[1].toFixed(0)}">${c}<tspan class="v" x="${p[0].toFixed(0)}" dy="20">${fmt(g,1)}</tspan></text>`}
   svg.innerHTML=s;
 }
 function drawPanel(){
-  const p=per(),P=$('panel'),price=D.prices[sel][p],g=gap(sel);
+  const p=per(),P=$('panel');
+  if(!has(sel,p)){P.innerHTML=`<h2>${esc(D.names[sel])}</h2><p class="note">Nordic flow-based market coupling started at the end of October 2024, so there is no data for this period. Pick 2024 Q4 or later.</p>`;$('elems').innerHTML='';return}
+  const price=D.prices[sel][p],g=gap(sel),AV=avgName(sel);
   const all=itemsFor(sel);if(ftype!=='all'&&!all.some(x=>x.t===ftype))ftype='all';
   const ls=all.filter(x=>ftype==='all'||x.t===ftype).sort((a,b)=>sortBy==='e'?Math.abs(b.eff)-Math.abs(a.eff):b.h-a.h);
   const mx=Math.max(0.01,...ls.map(l=>sortBy==='e'?Math.abs(l.eff):l.h));
   const tot=all.reduce((s,x)=>s+x.eff,0),up=all.filter(x=>x.eff>0).reduce((s,x)=>s+x.eff,0),dn=tot-up,res=g-tot;
-  const qall=D.periods.filter(x=>x.includes('Q')),gm=Math.max(...qall.map(x=>Math.abs(gap(sel,x))),1);
+  const qall=D.periods.filter(x=>x.includes('Q')&&has(sel,x)),gm=Math.max(...qall.map(x=>Math.abs(gap(sel,x))),1);
   P.innerHTML=`<h2>${esc(D.names[sel])}</h2>
   <div class="note" style="margin-top:2px">${esc(perLabel())}</div>
   <div class="figs">
     <div class="fig"><div class="big">€${price.toFixed(0)}</div><small>average price, €/MWh</small></div>
-    <div class="fig"><div class="big" style="color:${g>=0?'var(--hi)':'var(--lo)'}">${fmt(g)}</div><small>vs Core average, €/MWh</small></div>
-    <div class="fig"><div class="big">€${D.core[p].toFixed(0)}</div><small>Core average, €/MWh</small></div>
+    <div class="fig"><div class="big" style="color:${g>=0?'var(--hi)':'var(--lo)'}">${fmt(g)}</div><small>vs ${AV}, €/MWh</small></div>
+    <div class="fig"><div class="big">€${avgFor(sel)[p].toFixed(0)}</div><small>${AV}, €/MWh</small></div>
   </div>
-  <h3 class="th">Gap to the Core average by quarter, €/MWh</h3>
+  <h3 class="th">Gap to the ${AV} by quarter, €/MWh</h3>
   <div id="trend" class="trendbox"></div>
-  <div class="note" style="margin-top:4px">Above zero: more expensive than the Core average. Below zero: cheaper. The period you picked is coloured; click a bar to jump to that quarter.${D.last.slice(0,10)<'2026-12-31'?' Q4 2026 runs to '+fmtDate(D.last.slice(0,10))+'.':''}</div>
+  <div class="note" style="margin-top:4px">Above zero: more expensive than the ${AV}. Below zero: cheaper. The period you picked is coloured; click a bar to jump to that quarter.${D.last.slice(0,10)<'2026-12-31'?' Q4 2026 runs to '+fmtDate(D.last.slice(0,10))+'.':''}</div>
 `;
   drawTrend();
   const E=$('elems');E.innerHTML=`<div class="hd">  <div class="sub"><h3>Price effects of grid elements on ${esc(D.names[sel])}</h3>
     <div class="seg" role="group" aria-label="Sort by"><button id="sE" aria-pressed="${sortBy==='e'}">Price effect</button><button id="sH" aria-pressed="${sortBy==='h'}">Hours full</button></div></div>
   <p class="expl">The price effects of all grid elements add up to <b style="color:${tot>=0?'var(--hi)':'var(--lo)'}">${fmt(tot)}</b> of the <b>${fmt(g)}</b> €/MWh gap: <span class="up">${fmt(up)}</span> from elements that raise the price, <span class="dn">${fmt(dn)}</span> from elements that lower it.${Math.abs(res)>2?` <span class="warn">${fmt(res)} €/MWh is the difference between the gap and the sum of the price effects.</span>`:''}</p>
-  <div class="chips" role="group" aria-label="Filter by type">${TYPES.map(([k,l])=>{const n=k==='all'?all.length:all.filter(x=>x.t===k).length;return n||k==='all'?`<button data-t="${k}" aria-pressed="${k===ftype}">${l} <span>${n}</span></button>`:''}).join('')}</div>
+  <div class="chips" role="group" aria-label="Filter by type">${TYPES.map(([k,l])=>{if(region==='nordic'&&k==='xb')l='Cross-zone lines';const n=k==='all'?all.length:all.filter(x=>x.t===k).length;return n||k==='all'?`<button data-t="${k}" aria-pressed="${k===ftype}">${l} <span>${n}</span></button>`:''}).join('')}</div>
   </div>
   ${ls.length?`<ol class="lines">${ls.map(l=>{const v=sortBy==='e'?Math.abs(l.eff):l.h,col=l.eff>=0?'var(--hi)':'var(--lo)';return`<li><span class="n">${esc(l.n)}</span><span class="val" style="color:${col}">${fmt(l.eff,2)} <small>€/MWh</small></span>
     <span class="bar"><i style="width:${(v/mx*100).toFixed(1)}%;background:${sortBy==='e'?col:'var(--acc)'}"></i></span>
-    <span class="m">${esc(l.kind)}${l.loc?' ('+esc(l.loc)+')':''}${l.c!==sel?' in '+esc(D.names[l.c]||l.c):''} · ${nf(l.h)} hours full${l.label?` <span class="pill${l.label==='Dynamic'?' dyn':''}">${esc(l.label)} rating</span>`:''}</span></li>`}).join('')}</ol>`:'<p class="note">No elements of this type affected this price in this period.</p>'}
-  <p class="note">Price effect: how much each element raised (+) or lowered (−) ${esc(D.names[sel])}'s average price relative to the Core average, in €/MWh. ${sortBy==='h'?'Sorted by hours full: the time in the period the element limited cross-border trade. ':''}${year==='2026'&&(!qtr||qtr==='Q4')?'Grid element data for Q4 2026 runs to 16 November. ':''}</p>`;
+    <span class="m">${esc(l.kind)}${l.loc?' ('+esc(l.loc)+')':''}${l.c!==sel?' in '+esc((D.cnames||{})[l.c]||D.names[l.c]||l.c):''} · ${nf(l.h)} hours full${l.label?` <span class="pill${l.label==='Dynamic'?' dyn':''}">${esc(l.label)} rating</span>`:''}</span></li>`}).join('')}</ol>`:'<p class="note">No elements of this type affected this price in this period.</p>'}
+  <p class="note">Price effect: how much each element raised (+) or lowered (−) ${esc(D.names[sel])}'s average price relative to the ${avgName(sel)}, in €/MWh. ${sortBy==='h'?'Sorted by hours full: the time in the period the element limited cross-border trade. ':''}${year==='2026'&&(!qtr||qtr==='Q4')&&!(D.reg&&D.reg[sel]==='nordic')?C.elemNote:''}</p>`;
   $('sE').onclick=()=>{sortBy='e';drawPanel()};$('sH').onclick=()=>{sortBy='h';drawPanel()};
   E.querySelector('.chips').onclick=e=>{const b=e.target.closest('button');if(b){ftype=b.dataset.t;showAll=false;drawPanel()}};
 }
@@ -226,14 +250,14 @@ function drawPanel(){
 
 function drawTrend(){
   const box=$('trend');if(!box)return;const W=Math.max(280,box.clientWidth),H=190,m={t:22,r:8,b:42,l:44};
-  const qall=D.periods.filter(x=>x.includes('Q')),vals=qall.map(x=>gap(sel,x));
+  const qall=D.periods.filter(x=>x.includes('Q')&&has(sel,x)),vals=qall.map(x=>gap(sel,x));
   const mxv=Math.max(5,...vals.map(Math.abs));const step=mxv>60?20:mxv>30?10:5;
   const top=Math.ceil(Math.max(0,...vals)/step)*step||step,bot=Math.floor(Math.min(0,...vals)/step)*step;
   const iw=W-m.l-m.r,ih=H-m.t-m.b,y=v=>m.t+(top-v)/(top-bot)*ih;
   const years=[...new Set(qall.map(x=>x.slice(0,4)))],gapY=10,nb=qall.length,bw=(iw-gapY*(years.length-1))/nb;
   let xs=[],x=m.l,prev=null;for(const q of qall){const yr=q.slice(0,4);if(prev&&yr!==prev)x+=gapY;xs.push(x);x+=bw;prev=yr}
   const p=per(),on=q=>q===p||(!qtr&&q.startsWith(year+' '));
-  let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Quarterly gap to Core average for ${esc(D.names[sel])}">`;
+  let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Quarterly gap to regional average for ${esc(D.names[sel])}">`;
   for(let v=bot;v<=top;v+=step){const yy=y(v).toFixed(1);s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-width="${v===0?1.5:1}" ${v===0?'':'stroke-dasharray="2 3"'}/><text x="${m.l-6}" y="${(+yy+4)}" text-anchor="end" font-size="11" fill="var(--mute)">${v>0?'+':v<0?'−':''}${Math.abs(v)}</text>`}
   qall.forEach((q,i)=>{const v=vals[i],a=on(q),y0=y(0),y1=y(v),hh=Math.max(1,Math.abs(y1-y0)),col=a?(v>=0?'var(--hi)':'var(--lo)'):'var(--grey)';
     s+=`<g class="tb" data-q="${q}" style="cursor:pointer"><rect x="${(xs[i]-1).toFixed(1)}" y="${m.t}" width="${(bw+2).toFixed(1)}" height="${ih}" fill="transparent"/><rect x="${(xs[i]+1).toFixed(1)}" y="${Math.min(y0,y1).toFixed(1)}" width="${Math.max(1,bw-2).toFixed(1)}" height="${hh.toFixed(1)}" rx="1.5" fill="${col}"/><title>${q}: ${fmt(v)} €/MWh</title></g>`;
@@ -251,22 +275,23 @@ const fit=()=>{const e=$('elems');if(innerWidth>860)e.style.height=$('left').off
 const roL=new ResizeObserver(fit);roL.observe($('left'));roT.observe($('panel'));addEventListener('resize',fit);
 function pick(c){if(!D.prices[c])return;sel=c;showAll=false;drawMap();drawPanel();try{history.replaceState(null,'','#'+c.toLowerCase())}catch(e){}}
 
+$('regions').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.r!==region){useRegion(b.dataset.r);all();try{history.replaceState(null,'','#'+sel.toLowerCase())}catch(_){}}});
 $('years').addEventListener('click',e=>{const b=e.target.closest('button');if(b){year=b.dataset.y;showAll=false;all()}});
 $('quarters').addEventListener('click',e=>{const b=e.target.closest('button');if(b){qtr=b.dataset.q;showAll=false;all()}});
 const svg=$('map'),tip=$('tip');
 svg.addEventListener('click',e=>{const c=e.target.closest('.c');if(c)pick(c.dataset.c)});
 svg.addEventListener('keydown',e=>{const c=e.target.closest('.c');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(c.dataset.c)}});
 svg.addEventListener('mousemove',e=>{const c=e.target.closest('.c'),o=e.target.closest('.o');if(!c&&!o){tip.style.display='none';return}
-  const b=svg.parentNode.getBoundingClientRect();if(c){const k=c.dataset.c;tip.textContent=c.dataset.n==='Luxembourg'?`Luxembourg: part of Germany's price zone, €${D.prices[k][per()].toFixed(1)}/MWh`:`${D.names[k]}: €${D.prices[k][per()].toFixed(1)}/MWh, ${fmt(gap(k))} vs Core`}else tip.textContent=`${o.dataset.n}: not part of the Core region`;
+  const b=svg.parentNode.getBoundingClientRect();if(c){const k=c.dataset.c;tip.textContent=c.dataset.n==='Luxembourg'?`Luxembourg: part of Germany's price zone, €${D.prices[k][per()].toFixed(1)}/MWh`:(has(k)?`${D.names[k]}: €${D.prices[k][per()].toFixed(1)}/MWh, ${fmt(gap(k))} vs ${avgName(k)}`:`${D.names[k]}: no data for this period`)}else tip.textContent=`${o.dataset.n}: not part of the ${C.outside||C.rname+' region'}`;
   tip.style.display='block';tip.style.left=Math.min(e.clientX-b.left+12,b.width-tip.offsetWidth-4)+'px';tip.style.top=(e.clientY-b.top+12)+'px'});
 svg.addEventListener('mouseleave',()=>tip.style.display='none');
 new MutationObserver(()=>D&&drawMap()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>D&&drawMap());
 
-fetch('data/data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;const h=location.hash.slice(1).toUpperCase();if(D.prices[h])sel=h;
+fetch('data/data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{R=d;const h=location.hash.slice(1).toUpperCase();const r0=R.nordic&&R.nordic.prices[h]?'nordic':'core';useRegion(r0);if(D.prices[h])sel=h;
   all()})
   .catch(()=>{$('pName').textContent='The data for this tool is not published yet.'});
-addEventListener('hashchange',()=>{const h=location.hash.slice(1).toUpperCase();if(D&&D.prices[h]&&h!==sel)pick(h)});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1).toUpperCase();if(!R)return;if(R.nordic&&R.nordic.prices[h]&&region!=='nordic'){useRegion('nordic');sel=h;all()}else if(R.prices[h]&&region!=='core'){useRegion('core');sel=h;all()}else if(D.prices[h]&&h!==sel)pick(h)});
 }
 </script>
 </body>

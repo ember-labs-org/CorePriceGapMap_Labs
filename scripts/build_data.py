@@ -12,6 +12,10 @@ Inputs:
   ..._check.txt (optional)        the zone-by-quarter check printed by cne_price_effect_quarters.py
   map_quarters.json (optional)    the DLR in Core map data, used only for each line's rating label (fixed, seasonal, dynamic)
   data/countries.json             country outlines (Natural Earth), kept in this repo
+  Nordic (optional, all three together):
+  nordic_prices.csv               result of scripts/nordic_prices.sql (zone, month, price_eur_mwh, hours, last_hour)
+  nordic_effects.json             from scripts/nordic_price_effects.py
+  nordic_zones.json               bidding-zone outlines (Electricity Maps, AGPL-3.0; not kept in this repo, see data/README.md)
 
 Prices: a quarter or year is the simple average of its monthly prices. The Core average is the simple average of the 12 countries.
 """
@@ -31,6 +35,7 @@ ap.add_argument('--prices', required=True); ap.add_argument('--elements', requir
 ap.add_argument('--effects', required=True); ap.add_argument('--check')
 ap.add_argument('--map-quarters'); ap.add_argument('--countries', default='data/countries.json')
 ap.add_argument('--out', default='data/data.json')
+ap.add_argument('--nordic-prices'); ap.add_argument('--nordic-effects'); ap.add_argument('--nordic-zones')
 a = ap.parse_args()
 
 # ---- prices: month -> quarter and year (simple averages of months)
@@ -99,5 +104,28 @@ if a.check:
 
 out = {'prices': prices, 'core': core, 'periods': periods, 'last': last, 'names': NAMES,
        'lines': lines, 'check': check, 'shapes': json.load(open(a.countries))}
+
+# ---- Nordic region (optional)
+if a.nordic_prices and a.nordic_effects and a.nordic_zones:
+    nm = C.defaultdict(dict); nlast = ''
+    for r in csv.DictReader(open(a.nordic_prices)):
+        if r['month'] >= '2024-11': nm[r['zone']][r['month']] = float(r['price_eur_mwh']); nlast = max(nlast, r.get('last_hour') or r['month'])
+    npr = {}
+    for z, ms in nm.items():
+        g = C.defaultdict(list)
+        for m, p in ms.items():
+            y, mm = m.split('-'); g[f'{y} Q{(int(mm) - 1) // 3 + 1}'].append(p); g[y].append(p)
+        npr[z] = {k: round(sum(v) / len(v), 2) for k, v in g.items()}
+    nper = sorted(set.intersection(*(set(v) for v in npr.values())))
+    ef = json.load(open(a.nordic_effects))
+    out['nordic'] = {'prices': npr, 'core': {k: round(sum(npr[z][k] for z in npr) / len(npr), 2) for k in nper}, 'periods': nper, 'last': nlast,
+        'names': {'DK1': 'DK1 (West Denmark)', 'DK2': 'DK2 (East Denmark)', 'FI': 'Finland', 'NO1': 'NO1 (East Norway)', 'NO2': 'NO2 (South Norway)',
+                  'NO3': 'NO3 (Central Norway)', 'NO4': 'NO4 (North Norway)', 'NO5': 'NO5 (West Norway)', 'SE1': 'SE1 (North Sweden)',
+                  'SE2': 'SE2 (North-central Sweden)', 'SE3': 'SE3 (South-central Sweden)', 'SE4': 'SE4 (South Sweden)'},
+        'cnames': {'SE': 'Sweden', 'NO': 'Norway', 'DK': 'Denmark', 'FI': 'Finland'}, 'lines': ef['lines'], 'shapes': json.load(open(a.nordic_zones)),
+        'centres': {'SE4': [14.0, 56.2], 'SE3': [15.3, 59.64], 'SE2': [15.83, 63.54], 'SE1': [19.86, 66.7], 'DK1': [9.23, 56.26], 'DK2': [12.0, 55.45],
+                    'FI': [27.52, 64.94], 'NO1': [10.9, 60.7], 'NO2': [7.9, 58.9], 'NO3': [10.32, 62.92], 'NO4': [15.84, 67.55], 'NO5': [6.9, 61.2]}}
+    print(f"Nordic: {len(ef['lines'])} elements, prices to {nlast}")
+
 json.dump(out, open(a.out, 'w'), separators=(',', ':'))
 print(f'{len(lines)} elements, {len(periods)} periods, prices to {last} -> {a.out}')

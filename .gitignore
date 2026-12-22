@@ -24,3 +24,4 @@ data/raw/
 
 # Not published until the data team clears the price and JAO data (see data/README.md)
 data/data.json
+data/nordic_zones.json

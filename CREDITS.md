@@ -9,6 +9,9 @@ Keep this file in step with `METHODOLOGY.md`, which has the full detail.
 - Ember, [European Wholesale Electricity Price Data](https://ember-energy.org/data/european-wholesale-electricity-price-data/) (from ENTSO-E).
 - JAO Publication Tool, Core day-ahead flow-based market coupling results.
 - Natural Earth, country boundaries.
+- ENTSO-E Transparency Platform, Nordic bidding-zone day-ahead prices.
+- JAO Publication Tool, Nordic day-ahead flow-based market coupling results.
+- Electricity Maps, Nordic bidding-zone outlines (AGPL-3.0).
 
 ## Disclosure of AI use
 

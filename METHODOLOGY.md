@@ -2,7 +2,7 @@
 
 ## What the tool shows
 
-The map colours each of the 12 Core countries by how far its average day-ahead power price sat above or below the Core average in a calendar year or quarter. Clicking a country shows the price effect of each grid element (lines, cross-border lines, phase shifters, transformers and trade limits) on that country, in €/MWh. The tool is for people who work on grid investment and grid optimisation, such as transmission system operators, who want to see where bottlenecks are and what they cost.
+The map colours each of the 12 Core countries, or each of the 12 Nordic bidding zones, by how far its average day-ahead power price sat above or below its regional average (Core or Nordic) in a calendar year or quarter. Clicking a country or zone shows the price effect of each grid element (lines, corridors, DC links, phase shifters, transformers and trade limits) on it, in €/MWh. The tool is for people who work on grid investment and grid optimisation, such as transmission system operators, who want to see where bottlenecks are and what they cost.
 
 ## Data sources
 
@@ -11,6 +11,9 @@ The map colours each of the 12 Core countries by how far its average day-ahead p
 | Day-ahead prices, Core countries | [Ember, European Wholesale Electricity Price Data](https://ember-energy.org/data/european-wholesale-electricity-price-data/) (hourly prices, from the ENTSO-E Transparency Platform) | Ember data | 17 December 2026 | Country prices and the Core average |
 | Core day-ahead flow-based results (active constraints, shadow prices, zone PTDFs, alpha factor) | [JAO Publication Tool](https://publicationtool.jao.eu/core/) | **Permission requested from JAO** | 16 November 2026 | Hours each element was binding, and each element's price effect |
 | JAO list of network elements and Core Static Grid Model | [JAO](https://www.jao.eu/) | **Permission requested from JAO** | Release 9 | Element types (line, tie-line, transformer, phase shifter) |
+| Day-ahead prices, Nordic bidding zones | [ENTSO-E Transparency Platform](https://transparency.entsoe.eu/) | ENTSO-E terms of use | 22 December 2026 | Zone prices and the Nordic average |
+| Nordic day-ahead flow-based results (binding constraints, shadow prices, zone PTDFs) | [JAO Publication Tool, Nordic](https://publicationtool.jao.eu/nordic/) | **Permission requested from JAO** | 22 December 2026 | Hours each element was binding, and each element's price effect |
+| Nordic bidding-zone outlines | [Electricity Maps](https://github.com/electricitymaps/electricitymaps-contrib) | AGPL-3.0, **to be checked before publishing** | — | The Nordic map |
 | Country boundaries | [Natural Earth](https://www.naturalearthdata.com/) | Public domain | — | The map |
 
 Every dataset must have a licence that allows Ember to use and republish it. Until JAO has replied, `data/data.json` is not published in this repo.
@@ -29,9 +32,20 @@ Every dataset must have a licence that allows Ember to use and republish it. Unt
 
 The scripts for steps 3 to 5 are in `scripts/`.
 
+## Nordic region
+
+The Nordic view uses the same method, with its own regional average: the simple average of the 12 Nordic bidding zones (DK1, DK2, FI, NO1–NO5, SE1–SE4). Core and the Nordics are separate capacity calculation regions, each with its own flow-based model, so each region's price effects add up to gaps against its own average only. The two regions are linked mainly by DC cables whose capacity is calculated outside both flow-based models.
+
+- **Period.** Nordic flow-based market coupling started on 29 October 2024, so the Nordic view starts in November 2024.
+- **Prices.** Hourly ENTSO-E day-ahead prices per bidding zone (15-minute prices averaged to the hour), averaged by month, then by quarter or year as for Core.
+- **Price effects.** The same formula as for Core, using JAO's Nordic shadow prices and zone PTDFs. No alpha scaling is applied.
+- **Element names.** JAO publishes most Nordic grid elements under codes rather than names, and the codes change over time. Unnamed elements are therefore grouped by grid operator and bidding zone(s), for example "SE3 internal elements" or "NO1–SE3 corridor". Corridors (power transfer corridors) limit the total flow across a group of lines. DC links are named from JAO's virtual hubs, for example "SwePol (SE4–Poland)".
+- **How closely it adds up.** For 11 of the 12 zones, the price effects add up to the actual gap within about €1/MWh in every quarter. DK1 differs by up to €14/MWh, as its price also depends on its border with Germany.
+- **A negative effect on an expensive zone.** An element can push a zone below the average without changing that zone's own price, by raising other zones' prices and so the average.
+
 ## Updating the data
 
-Quarterly: download the new quarter's JAO data and Ember's latest price data, recalculate hours binding and price effects, rebuild the tool's data file (see `scripts/README.md`), check that the price effects still add up to the price gaps, then commit and push.
+Quarterly: download the new quarter's JAO Core and Nordic data and the latest prices, recalculate hours binding and price effects, rebuild the tool's data file (see `scripts/README.md`), check that the price effects still add up to the price gaps, then commit and push.
 
 ## Assumptions and limitations
 
