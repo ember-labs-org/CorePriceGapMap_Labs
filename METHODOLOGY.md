@@ -8,10 +8,10 @@ The map colours each of the 12 Core countries, or each of the 12 Nordic bidding 
 
 | Dataset | Source (with link) | Licence | Last updated | How it is used |
 | :-- | :-- | :-- | :-- | :-- |
-| Day-ahead prices, Core countries | [Ember, European Wholesale Electricity Price Data](https://ember-energy.org/data/european-wholesale-electricity-price-data/) (hourly prices, from the ENTSO-E Transparency Platform) | Ember data | 17 December 2026 | Country prices and the Core average |
+| Day-ahead prices, Core countries | [Ember, European Wholesale Electricity Price Data](https://ember-energy.org/data/european-wholesale-electricity-price-data/) (hourly prices, from the ENTSO-E Transparency Platform) | Ember data | 25 December 2026 | Country prices and the Core average |
 | Core day-ahead flow-based results (active constraints, shadow prices, zone PTDFs, alpha factor) | [JAO Publication Tool](https://publicationtool.jao.eu/core/) | **Permission requested from JAO** | 16 November 2026 | Hours each element was binding, and each element's price effect |
 | JAO list of network elements and Core Static Grid Model | [JAO](https://www.jao.eu/) | **Permission requested from JAO** | Release 9 | Element types (line, tie-line, transformer, phase shifter) |
-| Day-ahead prices, Nordic bidding zones | [ENTSO-E Transparency Platform](https://transparency.entsoe.eu/) | ENTSO-E terms of use | 22 December 2026 | Zone prices and the Nordic average |
+| Day-ahead prices, Nordic bidding zones | [ENTSO-E Transparency Platform](https://transparency.entsoe.eu/) | ENTSO-E terms of use | 25 December 2026 | Zone prices and the Nordic average |
 | Nordic day-ahead flow-based results (binding constraints, shadow prices, zone PTDFs) | [JAO Publication Tool, Nordic](https://publicationtool.jao.eu/nordic/) | **Permission requested from JAO** | 22 December 2026 | Hours each element was binding, and each element's price effect |
 | Nordic bidding-zone outlines | [Electricity Maps](https://github.com/electricitymaps/electricitymaps-contrib) | AGPL-3.0, **to be checked before publishing** | — | The Nordic map |
 | Country boundaries | [Natural Earth](https://www.naturalearthdata.com/) | Public domain | — | The map |
@@ -51,7 +51,7 @@ Quarterly: download the new quarter's JAO Core and Nordic data and the latest pr
 
 - **Simple averages.** Prices are not weighted by demand, so the Core average treats small and large countries equally.
 - **How closely the effects add up.** From 2023, the price effects of all elements add up to each country's actual gap within about €2/MWh in most quarters. In the second half of 2022 every country differs by the same amount (about €13.6/MWh in Q3 and €5 in Q4). For Poland the difference is often larger, sometimes by a wide margin. The tool shows the difference whenever it is more than €2/MWh.
-- **Coverage.** Grid element data runs to 16 November 2026, while prices run to 17 December 2026, so the latest quarter is incomplete and partly mismatched.
+- **Coverage.** Grid element data runs to 16 November 2026 (Core) and 23 December 2026 (Nordic), while prices run to 25 December 2026, so the latest quarter is incomplete and partly mismatched.
 - **Elements listed by grid operator.** Each element is listed under the country of the grid operator that submits it to JAO. A cross-border line often appears twice, once from each operator, because JAO reports it that way.
 - **One element at a time.** Price effects show what each binding constraint contributed to the prices that cleared. They do not show what prices would have been if one element had more capacity, because the market would then clear differently.
 - **Not Ember analysis.** The tool shows data. It does not present findings or conclusions as Ember's view.
